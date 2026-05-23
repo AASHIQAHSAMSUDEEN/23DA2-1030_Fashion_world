@@ -8,6 +8,7 @@ import '../product/women_screen.dart';
 import '../product/kids_screen.dart';
 import '../product/accessories_screen.dart';
 import '../product/newarrivals_screen.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class CheckoutScreen extends StatefulWidget {
   const CheckoutScreen({super.key});
@@ -32,11 +33,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     return total;
   }
 
-  void placeOrder() {
+  void placeOrder() async {
     if (globalCart.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Cart is empty")),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text("Cart is empty")));
       return;
     }
 
@@ -47,36 +48,55 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       return;
     }
 
-    if (selectedPayment.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Select payment method")),
-      );
-      return;
-    }
+    final orderData = {
+      "items": globalCart.map((item) {
+        return {
+          "name": item["name"],
+          "price": item["price"],
+          "image": item["image"],
+          "size": item["size"],
+          "quantity": item["quantity"] ?? 1,
+        };
+      }).toList(),
 
-    showDialog(
-      context: context,
-      builder: (_) => AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
+      "total": getTotal(),
+      "address": addressController.text,
+      "paymentMethod": selectedPayment,
+      "status": "pending",
+      "createdAt": FieldValue.serverTimestamp(),
+    };
+
+    try {
+      await FirebaseFirestore.instance.collection("orders").add(orderData);
+
+      globalCart.clear();
+
+      showDialog(
+        context: context,
+        builder: (_) => AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: const Text("🎉 Order Confirmed"),
+          content: const Text("Your order has been placed successfully!"),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(context);
+                Navigator.pop(context);
+              },
+              child: const Text("OK"),
+            ),
+          ],
         ),
-        title: const Text("🎉 Order Confirmed"),
-        content: const Text("Your order has been placed successfully!"),
-        actions: [
-          TextButton(
-            onPressed: () {
-              globalCart.clear();
-              Navigator.pop(context);
-              Navigator.pop(context);
-            },
-            child: const Text("OK"),
-          )
-        ],
-      ),
-    );
+      );
+    } catch (e) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text("Failed to place order: $e")));
+    }
   }
 
-  
   void showMenuOverlay() {
     showModalBottomSheet(
       context: context,
@@ -95,13 +115,19 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               ),
               const SizedBox(height: 20),
 
-              buildMenuItem(Icons.new_releases, "New Arrivals",
-                  const NewArrivalsScreen()),
+              buildMenuItem(
+                Icons.new_releases,
+                "New Arrivals",
+                const NewArrivalsScreen(),
+              ),
               buildMenuItem(Icons.male, "Men", const MenCategoryPage()),
               buildMenuItem(Icons.female, "Women", const WomenCategoryPage()),
               buildMenuItem(Icons.child_care, "Kids", const KidsCategoryPage()),
-              buildMenuItem(Icons.watch, "Accessories",
-                  const AccessoriesCategoryPage()),
+              buildMenuItem(
+                Icons.watch,
+                "Accessories",
+                const AccessoriesCategoryPage(),
+              ),
             ],
           ),
         );
@@ -116,15 +142,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       trailing: const Icon(Icons.arrow_forward_ios, size: 16),
       onTap: () {
         Navigator.pop(context);
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => page),
-        );
+        Navigator.push(context, MaterialPageRoute(builder: (_) => page));
       },
     );
   }
 
-  
   void navigate(int i) {
     setState(() => selectedIndex = i);
 
@@ -134,7 +156,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         MaterialPageRoute(builder: (_) => const HomeScreen()),
       );
     } else if (i == 1) {
-    
     } else if (i == 2) {
       showMenuOverlay();
     } else if (i == 3) {
@@ -155,7 +176,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF5EDED),
 
-
       appBar: AppBar(
         backgroundColor: Colors.brown,
         title: const Text("Checkout"),
@@ -165,10 +185,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       body: SingleChildScrollView(
         child: Column(
           children: [
-
             const SizedBox(height: 10),
 
-        
             Container(
               margin: const EdgeInsets.all(12),
               padding: const EdgeInsets.all(12),
@@ -179,9 +197,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text("🛍 Your Orders",
-                      style:
-                          TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  const Text(
+                    "🛍 Your Orders",
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
 
                   const SizedBox(height: 10),
 
@@ -195,12 +214,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         backgroundImage: AssetImage(item["image"]),
                       ),
                       title: Text(item["name"]),
-                      subtitle:
-                          Text("Qty: $quantity | Size: ${item["size"]}"),
+                      subtitle: Text("Qty: $quantity | Size: ${item["size"]}"),
                       trailing: Text(
                         "Rs. $total",
                         style: const TextStyle(
-                            color: Colors.green, fontWeight: FontWeight.bold),
+                          color: Colors.green,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     );
                   }).toList(),
@@ -208,7 +228,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               ),
             ),
 
-  
             Container(
               margin: const EdgeInsets.all(12),
               padding: const EdgeInsets.all(15),
@@ -221,8 +240,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 children: [
                   const Text(
                     "📍 Delivery Address",
-                    style:
-                        TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 5),
                   const Text(
@@ -247,7 +265,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               ),
             ),
 
-    
             Container(
               margin: const EdgeInsets.all(12),
               padding: const EdgeInsets.all(15),
@@ -260,8 +277,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 children: [
                   const Text(
                     "💳 Payment Method",
-                    style:
-                        TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 5),
                   const Text(
@@ -289,7 +305,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               ),
             ),
 
-
             Container(
               margin: const EdgeInsets.all(12),
               padding: const EdgeInsets.all(18),
@@ -304,14 +319,20 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text("Total",
-                          style: TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold)),
-                      Text("Rs. ${getTotal()}",
-                          style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold)),
+                      const Text(
+                        "Total",
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      Text(
+                        "Rs. ${getTotal()}",
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 15),
@@ -334,7 +355,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         ),
       ),
 
-  
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: selectedIndex,
         selectedItemColor: Colors.brown,

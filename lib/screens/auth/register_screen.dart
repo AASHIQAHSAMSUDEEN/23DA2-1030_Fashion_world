@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import '../../utils/constants.dart';
 import 'login_screen.dart';
 import '../auth/intro_screen.dart';
+import '../../services/auth_service.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -11,11 +14,12 @@ class RegisterScreen extends StatefulWidget {
 }
 
 class _RegisterScreenState extends State<RegisterScreen> {
-
   final TextEditingController nameController = TextEditingController();
   final TextEditingController emailController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
-  final TextEditingController confirmPasswordController = TextEditingController();
+  final TextEditingController confirmPasswordController =
+      TextEditingController();
+  final AuthService authService = AuthService();
 
   bool isPasswordHidden = true;
   bool isConfirmHidden = true;
@@ -34,15 +38,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
               color: AppColors.card,
               borderRadius: BorderRadius.circular(25),
               boxShadow: const [
-                BoxShadow(color: Colors.black12, blurRadius: 10)
+                BoxShadow(color: Colors.black12, blurRadius: 10),
               ],
             ),
 
             child: SingleChildScrollView(
               child: Column(
                 children: [
-
-              
                   Align(
                     alignment: Alignment.topRight,
                     child: IconButton(
@@ -60,18 +62,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                   const SizedBox(height: 10),
 
-              
                   Image.asset("assets/images/logo.png", height: 70),
 
                   const SizedBox(height: 10),
 
-                
                   const Text(
                     "Create Account ✨",
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
                   ),
 
                   const SizedBox(height: 5),
@@ -83,17 +80,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                   const SizedBox(height: 20),
 
-                
                   buildField("Full Name", Icons.person, nameController),
 
                   const SizedBox(height: 12),
 
-              
                   buildField("Email", Icons.email, emailController),
 
                   const SizedBox(height: 12),
 
-            
                   TextField(
                     controller: passwordController,
                     obscureText: isPasswordHidden,
@@ -103,9 +97,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       fillColor: const Color(0xFFD6CACA),
                       prefixIcon: const Icon(Icons.lock),
                       suffixIcon: IconButton(
-                        icon: Icon(isPasswordHidden
-                            ? Icons.visibility_off
-                            : Icons.visibility),
+                        icon: Icon(
+                          isPasswordHidden
+                              ? Icons.visibility_off
+                              : Icons.visibility,
+                        ),
                         onPressed: () {
                           setState(() {
                             isPasswordHidden = !isPasswordHidden;
@@ -121,7 +117,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                   const SizedBox(height: 12),
 
-            
                   TextField(
                     controller: confirmPasswordController,
                     obscureText: isConfirmHidden,
@@ -131,9 +126,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       fillColor: const Color(0xFFD6CACA),
                       prefixIcon: const Icon(Icons.lock_outline),
                       suffixIcon: IconButton(
-                        icon: Icon(isConfirmHidden
-                            ? Icons.visibility_off
-                            : Icons.visibility),
+                        icon: Icon(
+                          isConfirmHidden
+                              ? Icons.visibility_off
+                              : Icons.visibility,
+                        ),
                         onPressed: () {
                           setState(() {
                             isConfirmHidden = !isConfirmHidden;
@@ -149,31 +146,53 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                   const SizedBox(height: 20),
 
-              
                   ElevatedButton(
-                    onPressed: () {
-
+                    onPressed: () async {
                       if (nameController.text.isEmpty ||
                           emailController.text.isEmpty ||
                           passwordController.text.isEmpty ||
                           confirmPasswordController.text.isEmpty) {
-
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
                             content: Text("Please fill all fields"),
                           ),
                         );
+                        return;
+                      }
 
-                      } else if (passwordController.text !=
+                      if (passwordController.text !=
                           confirmPasswordController.text) {
-
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
                             content: Text("Passwords do not match"),
                           ),
                         );
+                        return;
+                      }
 
-                      } else {
+                      try {
+                        // 1. Create user in Firebase Auth
+                        final userCredential = await FirebaseAuth.instance
+                            .createUserWithEmailAndPassword(
+                              email: emailController.text.trim(),
+                              password: passwordController.text.trim(),
+                            );
+
+                        final uid = userCredential.user!.uid;
+
+                        // 2. Save extra data in Firestore
+                        await FirebaseFirestore.instance
+                            .collection("users")
+                            .doc(uid)
+                            .set({
+                              "uid": uid,
+                              "name": nameController.text.trim(),
+                              "email": emailController.text.trim(),
+                              "phone": "", // optional for now
+                              "location": "", // optional for now
+                              "image": "", // profile image later
+                              "createdAt": FieldValue.serverTimestamp(),
+                            });
 
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
@@ -186,6 +205,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           MaterialPageRoute(
                             builder: (_) => const LoginScreen(),
                           ),
+                        );
+                      } catch (e) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text("Registration Failed: $e")),
                         );
                       }
                     },
@@ -204,7 +227,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                   const SizedBox(height: 20),
 
-                  
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -237,9 +259,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
   }
 
-  
-  Widget buildField(String hint, IconData icon,
-      TextEditingController controller) {
+  Widget buildField(
+    String hint,
+    IconData icon,
+    TextEditingController controller,
+  ) {
     return TextField(
       controller: controller,
       decoration: InputDecoration(

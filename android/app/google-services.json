@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "827146511613",
+    "project_id": "fashion-world-1691c",
+    "storage_bucket": "fashion-world-1691c.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:827146511613:android:340a8143df478868164a94",
+        "android_client_info": {
+          "package_name": "com.example.fashion_world"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDvo1ZsCjwiXG7Y5UH0Q9sHdcg-ybx2yuA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

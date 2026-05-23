@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 import '../auth/login_screen.dart';
 import '../home/home_screen.dart';
 import '../home/profile_screen.dart';
@@ -41,19 +43,12 @@ class _AccessoriesCategoryPageState extends State<AccessoriesCategoryPage> {
     {"name": "Belts", "image": "assets/images/belt1.png"},
   ];
 
-  final List<Map<String, dynamic>> products = [
-    {"name": "Leather Handbag", "price": 4500, "image": "assets/images/bag1.png", "type": "Bags"},
-    {"name": "Shoulder Bag", "price": 3200, "image": "assets/images/bag2.png", "type": "Bags"},
-
-    {"name": "Diamond Necklace", "price": 186500, "image": "assets/images/necklace.png", "type": "Jewellery"},
-    {"name": "Gold Bangles", "price": 120000, "image": "assets/images/bangles.png", "type": "Jewellery"},
-
-    {"name": "Classic Watch", "price": 5500, "image": "assets/images/watch1.png", "type": "Watches"},
-    {"name": "Stylish Watch", "price": 9500, "image": "assets/images/watch2.png", "type": "Watches"},
-
-    {"name": "Leather Belt", "price": 1800, "image": "assets/images/belt1.png", "type": "Belts"},
-    {"name": "Formal Belt", "price": 2200, "image": "assets/images/belt2.png", "type": "Belts"},
-  ];
+  /// 🔥 FIREBASE DATA
+  Stream<QuerySnapshot> getAccessories() {
+    return FirebaseFirestore.instance
+        .collection("accessories_products")
+        .snapshots();
+  }
 
   void scrollToCategory(String category, int index) {
     setState(() => selectedCategoryIndex = index);
@@ -87,8 +82,12 @@ class _AccessoriesCategoryPageState extends State<AccessoriesCategoryPage> {
                 children: [
                   Text(
                     product["name"],
-                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
+
                   const SizedBox(height: 8),
 
                   Text(
@@ -107,7 +106,10 @@ class _AccessoriesCategoryPageState extends State<AccessoriesCategoryPage> {
                         },
                         icon: const Icon(Icons.remove_circle_outline),
                       ),
-                      Text(quantity.toString(), style: const TextStyle(fontSize: 18)),
+                      Text(
+                        quantity.toString(),
+                        style: const TextStyle(fontSize: 18),
+                      ),
                       IconButton(
                         onPressed: () => setState(() => quantity++),
                         icon: const Icon(Icons.add_circle_outline),
@@ -121,7 +123,12 @@ class _AccessoriesCategoryPageState extends State<AccessoriesCategoryPage> {
                     width: double.infinity,
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color.fromARGB(255, 201, 178, 178),
+                        backgroundColor: const Color.fromARGB(
+                          255,
+                          201,
+                          178,
+                          178,
+                        ),
                         padding: const EdgeInsets.symmetric(vertical: 14),
                       ),
                       onPressed: () {
@@ -155,7 +162,6 @@ class _AccessoriesCategoryPageState extends State<AccessoriesCategoryPage> {
     return Scaffold(
       backgroundColor: const Color(0xFFF5EDED),
 
-    
       bottomNavigationBar: BottomNavigationBar(
         type: BottomNavigationBarType.fixed,
         currentIndex: _selectedIndex,
@@ -167,15 +173,27 @@ class _AccessoriesCategoryPageState extends State<AccessoriesCategoryPage> {
           setState(() => _selectedIndex = index);
 
           if (index == 0) {
-            Navigator.push(context, MaterialPageRoute(builder: (_) => const HomeScreen()));
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const HomeScreen()),
+            );
           } else if (index == 1) {
-            Navigator.push(context, MaterialPageRoute(builder: (_) => CheckoutScreen()));
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => CheckoutScreen()),
+            );
           } else if (index == 2) {
             showMenuOverlay();
           } else if (index == 3) {
-            Navigator.push(context, MaterialPageRoute(builder: (_) => const CartScreen()));
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const CartScreen()),
+            );
           } else if (index == 4) {
-            Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen()));
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const ProfileScreen()),
+            );
           }
         },
         items: const [
@@ -187,17 +205,14 @@ class _AccessoriesCategoryPageState extends State<AccessoriesCategoryPage> {
         ],
       ),
 
-  
-
       body: SafeArea(
         child: SingleChildScrollView(
           controller: _scrollController,
           child: Column(
             children: [
-
               const SizedBox(height: 10),
 
-              
+              /// HEADER (UNCHANGED)
               Padding(
                 padding: const EdgeInsets.all(16),
                 child: Row(
@@ -212,8 +227,12 @@ class _AccessoriesCategoryPageState extends State<AccessoriesCategoryPage> {
                         IconButton(
                           icon: const Icon(Icons.person_outline),
                           onPressed: () {
-                            Navigator.push(context,
-                                MaterialPageRoute(builder: (_) => const LoginScreen()));
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const LoginScreen(),
+                              ),
+                            );
                           },
                         ),
                         IconButton(
@@ -226,12 +245,13 @@ class _AccessoriesCategoryPageState extends State<AccessoriesCategoryPage> {
                 ),
               ),
 
-        
+              /// SEARCH (UNCHANGED)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: TextField(
                   controller: searchController,
-                  onChanged: (v) => setState(() => searchQuery = v.toLowerCase()),
+                  onChanged: (v) =>
+                      setState(() => searchQuery = v.toLowerCase()),
                   decoration: InputDecoration(
                     hintText: "Search accessories...",
                     prefixIcon: const Icon(Icons.search),
@@ -247,7 +267,7 @@ class _AccessoriesCategoryPageState extends State<AccessoriesCategoryPage> {
 
               const SizedBox(height: 15),
 
-              
+              /// BANNER (UNCHANGED)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: ClipRRect(
@@ -292,16 +312,19 @@ class _AccessoriesCategoryPageState extends State<AccessoriesCategoryPage> {
 
               const SizedBox(height: 10),
 
+              /// CATEGORY TITLE (UNCHANGED)
               const Align(
                 alignment: Alignment.centerLeft,
                 child: Padding(
                   padding: EdgeInsets.all(16),
-                  child: Text("Categories",
-                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                  child: Text(
+                    "Categories",
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                  ),
                 ),
               ),
 
-        
+              /// CATEGORY UI (UNCHANGED)
               SizedBox(
                 height: 120,
                 child: ListView.builder(
@@ -324,10 +347,14 @@ class _AccessoriesCategoryPageState extends State<AccessoriesCategoryPage> {
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 gradient: selected
-                                    ? const LinearGradient(colors: [Colors.brown, Colors.orange])
+                                    ? const LinearGradient(
+                                        colors: [Colors.brown, Colors.orange],
+                                      )
                                     : null,
                                 border: Border.all(
-                                  color: selected ? Colors.transparent : Colors.grey.shade300,
+                                  color: selected
+                                      ? Colors.transparent
+                                      : Colors.grey.shade300,
                                 ),
                               ),
                               child: CircleAvatar(
@@ -337,9 +364,14 @@ class _AccessoriesCategoryPageState extends State<AccessoriesCategoryPage> {
                               ),
                             ),
                             const SizedBox(height: 6),
-                            Text(cat["name"]!,
-                                style: TextStyle(
-                                    fontWeight: selected ? FontWeight.bold : FontWeight.w500)),
+                            Text(
+                              cat["name"]!,
+                              style: TextStyle(
+                                fontWeight: selected
+                                    ? FontWeight.bold
+                                    : FontWeight.w500,
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -348,61 +380,80 @@ class _AccessoriesCategoryPageState extends State<AccessoriesCategoryPage> {
                 ),
               ),
 
-            
-              ...categories.map((cat) {
-                final filtered = products
-                    .where((p) =>
-                        p["type"] == cat["name"] &&
-                        (searchQuery.isEmpty ||
-                            p["name"].toLowerCase().contains(searchQuery)))
-                    .toList();
+              /// 🔥 FIREBASE PRODUCTS (ONLY CHANGE)
+              StreamBuilder<QuerySnapshot>(
+                stream: getAccessories(),
+                builder: (context, snapshot) {
+                  if (!snapshot.hasData) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
 
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Padding(
-                      key: categoryKeys[cat["name"]],
-                      padding: const EdgeInsets.all(16),
-                      child: Text(cat["name"]!,
-                          style: const TextStyle(
-                              fontSize: 18, fontWeight: FontWeight.bold)),
-                    ),
-                    GridView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: filtered.length,
-                      padding: const EdgeInsets.all(12),
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        childAspectRatio: 0.85,
-                      ),
-                      itemBuilder: (context, index) {
-                        final product = filtered[index];
+                  final allProducts = snapshot.data!.docs
+                      .map((doc) => doc.data() as Map<String, dynamic>)
+                      .toList();
 
-                        return GestureDetector(
-                          onTap: () => showProductOptions(product),
-                          child: Container(
-                            margin: const EdgeInsets.all(6),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(15),
-                            ),
-                            child: Column(
-                              children: [
-                                Expanded(
-                                  child: Image.asset(product["image"], fit: BoxFit.cover),
-                                ),
-                                Text(product["name"]),
-                                Text("Rs. ${product["price"]}"),
-                              ],
+                  return Column(
+                    children: categories.map((cat) {
+                      final filtered = allProducts.where((p) {
+                        return p["type"] == cat["name"] &&
+                            (searchQuery.isEmpty ||
+                                p["name"].toLowerCase().contains(searchQuery));
+                      }).toList();
+
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Padding(
+                            key: categoryKeys[cat["name"]],
+                            padding: const EdgeInsets.all(16),
+                            child: Text(
+                              cat["name"]!,
+                              style: const TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ),
-                        );
-                      },
-                    ),
-                  ],
-                );
-              }).toList(),
+
+                          GridView.builder(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            itemCount: filtered.length,
+                            gridDelegate:
+                                const SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: 2,
+                                  childAspectRatio: 0.85,
+                                ),
+                            itemBuilder: (context, index) {
+                              final product = filtered[index];
+
+                              return GestureDetector(
+                                onTap: () => showProductOptions(product),
+                                child: Container(
+                                  margin: const EdgeInsets.all(6),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(15),
+                                  ),
+                                  child: Column(
+                                    children: [
+                                      Expanded(
+                                        child: Image.asset(product["image"]),
+                                      ),
+                                      Text(product["name"]),
+                                      Text("Rs. ${product["price"]}"),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ],
+                      );
+                    }).toList(),
+                  );
+                },
+              ),
             ],
           ),
         ),
@@ -410,7 +461,7 @@ class _AccessoriesCategoryPageState extends State<AccessoriesCategoryPage> {
     );
   }
 
-  
+  /// MENU (UNCHANGED)
   void showMenuOverlay() {
     showModalBottomSheet(
       context: context,
@@ -423,13 +474,23 @@ class _AccessoriesCategoryPageState extends State<AccessoriesCategoryPage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text("Categories",
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-              buildMenuItem(Icons.new_releases, "New Arrivals", const NewArrivalsScreen()),
+              const Text(
+                "Categories",
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              ),
+              buildMenuItem(
+                Icons.new_releases,
+                "New Arrivals",
+                const NewArrivalsScreen(),
+              ),
               buildMenuItem(Icons.male, "Men", const MenCategoryPage()),
               buildMenuItem(Icons.female, "Women", const WomenCategoryPage()),
               buildMenuItem(Icons.child_care, "Kids", const KidsCategoryPage()),
-              buildMenuItem(Icons.watch, "Accessories", const AccessoriesCategoryPage()),
+              buildMenuItem(
+                Icons.watch,
+                "Accessories",
+                const AccessoriesCategoryPage(),
+              ),
             ],
           ),
         );
